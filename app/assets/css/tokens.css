@@ -1,0 +1,33 @@
+/* Dreamy Twilight Aurora & Warm Candlelight Design Tokens */
+:root {
+  --bg-cosmos-deep: #080716;
+  --bg-cosmos-twilight: #1b1033;
+  --bg-cosmos-plum: #3a1a4e;
+  --bg-glass: rgba(34, 18, 56, 0.42);
+  --bg-glass-strong: rgba(24, 12, 42, 0.68);
+  --border-glass: rgba(255, 240, 248, 0.22);
+  --border-glass-gold: rgba(247, 207, 120, 0.48);
+
+  --accent-rose: #ff5d8f;
+  --accent-rose-soft: #ff9ebb;
+  --accent-gold: #f7cf78;
+  --accent-lavender: #d6bcfa;
+
+  --text-primary: #fff8fb;
+  --text-secondary: #f2e2f7;
+  --text-muted: #cbb4db;
+
+  --surface-paper: #fffdf9;
+  --surface-paper-warm: #fbf4e9;
+  --text-ink: #2c1e29;
+  --text-ink-muted: #6c5567;
+
+  --font-display: 'Dancing Script', cursive;
+  --font-sans: 'Quicksand', system-ui, -apple-system, sans-serif;
+  --font-handwriting: 'Dancing Script', cursive;
+
+  --radius-card: 1.75rem;
+  --radius-pill: 9999px;
+  --shadow-glow-rose: 0 12px 42px -6px rgba(255, 93, 143, 0.52);
+  --shadow-glow-gold: 0 12px 42px -6px rgba(247, 207, 120, 0.48);
+}
