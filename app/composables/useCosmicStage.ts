@@ -13,6 +13,7 @@ export interface CosmicStageController {
   setCandleLit: (lit: boolean) => void
   setWindIntensity: (intensity0to1: number) => void
   setReducedMotion: (reduced: boolean) => void
+  setPaused: (paused: boolean) => void
   launchFireworkBurst: (normalizedX?: number, normalizedY?: number) => void
   launchShootingStar: () => void
   dispose: () => void
@@ -63,6 +64,8 @@ export function createCosmicStage(options?: { reducedMotion?: boolean; isMobile?
   let windIntensity = 0
   let userReducedMotion = Boolean(options?.reducedMotion)
   let osReducedMotion = false
+  let externallyPaused = false
+  let animateFn: ((timestamp: number) => void) | null = null
 
   const pointer = { x: 0, y: 0 }
   let cakeGroup: THREE.Group | null = null
@@ -361,6 +364,20 @@ export function createCosmicStage(options?: { reducedMotion?: boolean; isMobile?
     userReducedMotion = reduced
   }
 
+  function syncLoopState() {
+    if (!renderer || !animateFn) return
+    if (document.hidden || externallyPaused) {
+      renderer.setAnimationLoop(null)
+    } else {
+      renderer.setAnimationLoop(animateFn)
+    }
+  }
+
+  function setPaused(paused: boolean) {
+    externallyPaused = paused
+    syncLoopState()
+  }
+
   function launchFireworkBurst() {}
   function launchShootingStar() {}
 
@@ -559,14 +576,13 @@ export function createCosmicStage(options?: { reducedMotion?: boolean; isMobile?
       composer.render()
     }
 
+    animateFn = animate
     onVisibility = () => {
-      if (!renderer) return
-      if (document.hidden) renderer.setAnimationLoop(null)
-      else renderer.setAnimationLoop(animate)
+      syncLoopState()
     }
     document.addEventListener('visibilitychange', onVisibility)
 
-    renderer.setAnimationLoop(animate)
+    syncLoopState()
   }
 
   function dispose() {
@@ -585,6 +601,7 @@ export function createCosmicStage(options?: { reducedMotion?: boolean; isMobile?
     resizeObserver?.disconnect()
     timer?.dispose()
     renderer?.setAnimationLoop(null)
+    animateFn = null
     composer?.dispose()
     disposables.forEach(d => d.dispose())
     renderer?.dispose()
@@ -611,6 +628,7 @@ export function createCosmicStage(options?: { reducedMotion?: boolean; isMobile?
     setCandleLit,
     setWindIntensity,
     setReducedMotion,
+    setPaused,
     launchFireworkBurst,
     launchShootingStar,
     dispose,

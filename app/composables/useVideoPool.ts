@@ -4,6 +4,7 @@ export interface VideoPoolAcquireOptions {
 
 export interface VideoPoolAcquireResult {
   needsTapToPlay: boolean
+  mutedFallback: boolean
 }
 
 export interface VideoPoolController {
@@ -62,6 +63,7 @@ function configureSafeInlineAttrs(el: HTMLVideoElement, unmuted: boolean) {
   el.loop = true
   el.controls = false
   el.playsInline = true
+  el.preload = 'auto'
   el.defaultMuted = !unmuted
   el.muted = !unmuted
   el.setAttribute('playsinline', '')
@@ -145,9 +147,20 @@ export function createVideoPool(maxConcurrent = 2): VideoPoolController {
 
     try {
       await el.play()
-      return { needsTapToPlay: false }
+      return { needsTapToPlay: false, mutedFallback: false }
     } catch {
-      return { needsTapToPlay: true }
+      if (unmuted) {
+        // Mobile Safari / WebViews often block unmuted autoplay after async transitions;
+        // fall back to muted playback immediately so the video starts moving with zero freeze.
+        configureSafeInlineAttrs(el, false)
+        try {
+          await el.play()
+          return { needsTapToPlay: false, mutedFallback: true }
+        } catch {
+          return { needsTapToPlay: true, mutedFallback: false }
+        }
+      }
+      return { needsTapToPlay: true, mutedFallback: false }
     }
   }
 

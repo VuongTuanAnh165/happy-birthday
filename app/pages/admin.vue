@@ -350,8 +350,8 @@ async function refreshInbox() {
             >
               <div class="flex items-center gap-3">
                 <img
-                  v-if="item.kind === 'image'"
-                  :src="item.src"
+                  v-if="item.kind === 'image' || item.poster"
+                  :src="item.kind === 'image' ? item.src : item.poster"
                   :alt="item.filename"
                   class="h-16 w-16 rounded-lg object-cover"
                 >

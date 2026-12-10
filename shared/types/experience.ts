@@ -6,6 +6,7 @@ export interface ManifestMediaEntry {
   kind: MediaKind
   src: string
   filename: string
+  poster?: string
 }
 
 export interface MemoryItem extends ManifestMediaEntry {

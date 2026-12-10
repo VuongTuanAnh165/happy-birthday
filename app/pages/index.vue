@@ -13,6 +13,7 @@ import ChapterShootingStar from '~/components/chapters/ChapterShootingStar.vue'
 import { createStageDirector } from '~/composables/useStageDirector'
 import { useSoundscape } from '~/composables/useSoundscape'
 import { useVideoThumbnails } from '~/composables/useVideoThumbnails'
+import { useVideoPreloader } from '~/composables/useVideoPreloader'
 
 const { data: experience } = await useFetch<ExperiencePayload>('/api/experience', {
   default: () => ({
@@ -29,25 +30,33 @@ const isDimmed = ref(false)
 const director = createStageDirector()
 const soundscape = useSoundscape()
 const { thumbnails, extractAll } = useVideoThumbnails()
+const videoPreloader = useVideoPreloader()
 
-let bgThumbTimer: ReturnType<typeof setTimeout> | null = null
+let bgWarmTimer: ReturnType<typeof setTimeout> | null = null
 
 onMounted(() => {
   reducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  soundscape.preloadBgm()
 
-  // Pre-extract real poster frames for all MP4 videos in the background during Acts 1-2
-  bgThumbTimer = setTimeout(() => {
-    const videos = experience.value.memories
-      .filter(m => m.kind === 'video')
-      .map(m => ({ id: m.id, src: m.src }))
+  // Warm videos sequentially in background during Acts 1-2 so playback in Act 3 is instant.
+  // Only fall back to client thumbnail extraction for videos lacking a pre-built static poster.
+  bgWarmTimer = setTimeout(() => {
+    const videos = experience.value.memories.filter(m => m.kind === 'video')
     if (videos.length > 0) {
-      void extractAll(videos)
+      videoPreloader.enqueue(videos.map(v => v.src))
     }
-  }, 1200)
+    const missingPosters = videos
+      .filter(v => !v.poster)
+      .map(v => ({ id: v.id, src: v.src }))
+    if (missingPosters.length > 0) {
+      void extractAll(missingPosters)
+    }
+  }, 800)
 })
 
 onBeforeUnmount(() => {
-  if (bgThumbTimer) clearTimeout(bgThumbTimer)
+  if (bgWarmTimer) clearTimeout(bgWarmTimer)
+  videoPreloader.dispose()
   soundscape.dispose()
 })
 
@@ -153,6 +162,7 @@ function onShootingStar() {
         :reduced-motion="reducedMotion"
         @viewed="id => director.recordMemoryViewed(id)"
         @duck-audio="duck => soundscape.duckBgm(duck)"
+        @focus-change="focused => cosmicRef?.setPaused(focused)"
         @firework="() => { soundscape.playSfx('firework'); fireworksRef?.burst(0.5, 0.32) }"
         @open-letter="director.openLoveLetter()"
       />

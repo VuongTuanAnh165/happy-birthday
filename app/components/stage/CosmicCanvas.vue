@@ -43,6 +43,7 @@ defineExpose({
   setCandleLit: (lit: boolean) => controller?.setCandleLit(lit),
   setWindIntensity: (v: number) => controller?.setWindIntensity(v),
   setReducedMotion: (v: boolean) => controller?.setReducedMotion(v),
+  setPaused: (p: boolean) => controller?.setPaused(p),
 })
 </script>
 

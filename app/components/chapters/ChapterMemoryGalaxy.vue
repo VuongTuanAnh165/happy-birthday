@@ -8,6 +8,7 @@ import {
   stepPolaroidBodies,
   type PolaroidBody,
 } from '~/composables/useZeroGravityPolaroids'
+import { useVideoPreloader } from '~/composables/useVideoPreloader'
 
 const props = defineProps<{
   memories: MemoryItem[]
@@ -23,7 +24,10 @@ const emit = defineEmits<{
   duckAudio: [duck: boolean]
   firework: []
   openLetter: []
+  focusChange: [focused: boolean]
 }>()
+
+const videoPreloader = useVideoPreloader()
 
 interface SkyEntry {
   item: MemoryItem
@@ -110,12 +114,12 @@ function spawnSkyBatch() {
 }
 
 function startPhysicsLoop() {
-  if (rafId !== null) return
+  if (rafId !== null || focusedItem.value) return
   lastFrameMs = performance.now()
   startMs = lastFrameMs
 
   const loop = (now: number) => {
-    if (document.hidden || props.reducedMotion) {
+    if (document.hidden || props.reducedMotion || focusedItem.value) {
       rafId = null
       return
     }
@@ -145,15 +149,27 @@ function startPhysicsLoop() {
   rafId = requestAnimationFrame(loop)
 }
 
+function stopPhysicsLoop() {
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId)
+    rafId = null
+  }
+}
+
 function dealMoreMagic() {
   emit('firework')
   spawnSkyBatch()
 }
 
 function openFocus(item: MemoryItem) {
+  if (item.kind === 'video') {
+    videoPreloader.prioritize(item.src)
+  }
   focusedItem.value = item
   isFlipped.value = false
   showAlbumDrawer.value = false
+  stopPhysicsLoop()
+  emit('focusChange', true)
   skyEntries.value.forEach((e) => {
     if (e.item.id === item.id) e.body.paused = true
   })
@@ -172,6 +188,10 @@ function closeFocus() {
   })
   focusedItem.value = null
   isFlipped.value = false
+  emit('focusChange', false)
+  if (!props.reducedMotion) {
+    startPhysicsLoop()
+  }
 }
 
 const onKeyDown = (e: KeyboardEvent) => {
@@ -195,7 +215,10 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown)
   staggerTimers.forEach(clearTimeout)
-  if (rafId !== null) cancelAnimationFrame(rafId)
+  stopPhysicsLoop()
+  if (focusedItem.value) {
+    emit('focusChange', false)
+  }
   if (focusedItem.value?.kind === 'video') {
     emit('duckAudio', false)
   }
@@ -238,7 +261,7 @@ onBeforeUnmount(() => {
       >
         <PolaroidCard
           :item="entry.item"
-          :thumbnail-src="props.thumbnails[entry.item.id]"
+          :thumbnail-src="entry.item.poster || props.thumbnails[entry.item.id]"
           :active="entry.item.id === activeVideoId && !focusedItem"
           @select="openFocus"
         />
@@ -310,7 +333,7 @@ onBeforeUnmount(() => {
     >
       <PolaroidCard
         :item="focusedItem"
-        :thumbnail-src="props.thumbnails[focusedItem.id]"
+        :thumbnail-src="focusedItem.poster || props.thumbnails[focusedItem.id]"
         :focused="true"
         :flipped="isFlipped"
         @toggle-flip="isFlipped = !isFlipped"
@@ -367,6 +390,8 @@ onBeforeUnmount(() => {
           :key="item.id"
           type="button"
           class="group relative aspect-[3/4] overflow-hidden rounded-xl border border-[var(--border-glass)] bg-[#1a102b] text-left"
+          @pointerenter="item.kind === 'video' && videoPreloader.prioritize(item.src)"
+          @touchstart.passive="item.kind === 'video' && videoPreloader.prioritize(item.src)"
           @click="openFocus(item)"
         >
           <img
@@ -377,9 +402,10 @@ onBeforeUnmount(() => {
             class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           >
           <img
-            v-else-if="props.thumbnails[item.id]"
-            :src="props.thumbnails[item.id]"
+            v-else-if="item.poster || props.thumbnails[item.id]"
+            :src="item.poster || props.thumbnails[item.id]"
             :alt="item.caption"
+            loading="lazy"
             class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           >
           <div

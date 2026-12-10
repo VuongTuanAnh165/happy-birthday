@@ -47,4 +47,19 @@ describe('createVideoPool (Review Focus #5: iOS max-2 hardware video decoders)',
     pool.releaseAll()
     expect(pool.activeIds()).toEqual([])
   })
+
+  it('falls back to muted playback immediately when unmuted autoplay is blocked', async () => {
+    const pool = createVideoPool(2)
+    const v = mockVideoEl()
+    let callCount = 0
+    v.play = vi.fn().mockImplementation(async () => {
+      callCount++
+      if (callCount === 1) throw new Error('NotAllowedError')
+    })
+
+    const res = await pool.acquire('focus-vid-1', v, '/media/videos/1.mp4', { unmuted: true })
+    expect(res).toEqual({ needsTapToPlay: false, mutedFallback: true })
+    expect(v.muted).toBe(true)
+    expect(v.play).toHaveBeenCalledTimes(2)
+  })
 })

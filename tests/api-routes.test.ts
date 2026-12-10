@@ -38,11 +38,11 @@ describe('mergeExperiencePayload', () => {
     expect(firstBatchKinds.has('video')).toBe(true)
   })
 
-  it('gives every one of the 33 memories a distinct AI-personalized backNote when overrides are empty', () => {
+  it('gives every manifest memory a distinct AI-personalized backNote when overrides are empty', () => {
     const merged = mergeExperiencePayload(DEFAULT_STORY, null, MEDIA_MANIFEST, {})
-    expect(merged.memories).toHaveLength(33)
+    expect(merged.memories).toHaveLength(MEDIA_MANIFEST.length)
     const uniqueBackNotes = new Set(merged.memories.map(m => m.backNote.trim()).filter(Boolean))
-    expect(uniqueBackNotes.size).toBe(33)
+    expect(uniqueBackNotes.size).toBe(MEDIA_MANIFEST.length)
     expect(merged.story.recipientNickname).toBe('Bé yêu của anh')
   })
 })

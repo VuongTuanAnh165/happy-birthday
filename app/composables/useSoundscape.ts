@@ -6,6 +6,7 @@ export type SfxKind = 'chime' | 'heartbeat' | 'spark' | 'firework' | 'paper' | '
 export interface SoundscapeController {
   isMuted: Ref<boolean>
   isDucking: Ref<boolean>
+  preloadBgm: () => void
   startBgm: () => void
   duckBgm: (duck: boolean) => void
   toggleMute: () => void
@@ -78,6 +79,7 @@ export function createSoundscape(): SoundscapeController {
   let bgm: Howl | null = null
   let sfxCtx: AudioContext | null = null
   let wasPlayingBeforeHide = false
+  let bgmPrefetched = false
 
   function ensureBgm(): Howl {
     if (!bgm) {
@@ -89,6 +91,12 @@ export function createSoundscape(): SoundscapeController {
       })
     }
     return bgm
+  }
+
+  function preloadBgm() {
+    if (bgmPrefetched || typeof fetch === 'undefined') return
+    bgmPrefetched = true
+    fetch('/media/audio/song.mp3').catch(() => {})
   }
 
   function startBgm() {
@@ -167,6 +175,7 @@ export function createSoundscape(): SoundscapeController {
   return {
     isMuted,
     isDucking,
+    preloadBgm,
     startBgm,
     duckBgm,
     toggleMute,

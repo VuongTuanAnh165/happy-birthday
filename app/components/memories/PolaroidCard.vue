@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { MemoryItem } from '#shared/types/experience'
 import { useVideoPool } from '~/composables/useVideoPool'
+import { useVideoPreloader } from '~/composables/useVideoPreloader'
 
 const props = defineProps<{
   item: MemoryItem
@@ -19,20 +20,45 @@ const emit = defineEmits<{
 const videoRef = ref<HTMLVideoElement | null>(null)
 const glareStyle = ref<Record<string, string>>({})
 const needsTapToPlay = ref(false)
+const mutedFallback = ref(false)
+const isBuffering = ref(false)
 const videoPool = useVideoPool()
+const videoPreloader = useVideoPreloader()
+
+const resolvedPoster = computed(() => props.thumbnailSrc || props.item.poster || '')
+
+function warmVideo() {
+  if (props.item.kind === 'video') {
+    videoPreloader.prioritize(props.item.src)
+  }
+}
 
 watch(
   () => [props.active, props.focused, videoRef.value] as const,
   async ([isActive, isFocused, el]) => {
     if (props.item.kind !== 'video' || !el) return
     if (isFocused) {
-      const res = await videoPool.acquire(`focus-${props.item.id}`, el, props.item.src, { unmuted: true })
+      isBuffering.value = el.readyState < 3
+      const src = videoPreloader.resolveSrc(props.item.src)
+      const res = await videoPool.acquire(`focus-${props.item.id}`, el, src, { unmuted: true })
       needsTapToPlay.value = res.needsTapToPlay
+      mutedFallback.value = res.mutedFallback
+      if (!res.needsTapToPlay && el.readyState >= 3) {
+        isBuffering.value = false
+      }
     } else if (isActive) {
-      const res = await videoPool.acquire(`sky-${props.item.id}`, el, props.item.src, { unmuted: false })
+      isBuffering.value = el.readyState < 3
+      const src = videoPreloader.resolveSrc(props.item.src)
+      const res = await videoPool.acquire(`sky-${props.item.id}`, el, src, { unmuted: false })
       needsTapToPlay.value = res.needsTapToPlay
+      mutedFallback.value = false
+      if (!res.needsTapToPlay && el.readyState >= 3) {
+        isBuffering.value = false
+      }
     } else {
       needsTapToPlay.value = false
+      mutedFallback.value = false
+      isBuffering.value = false
       videoPool.release(`sky-${props.item.id}`)
       videoPool.release(`focus-${props.item.id}`)
     }
@@ -42,13 +68,24 @@ watch(
 
 async function resumeVideoWithGesture() {
   if (!videoRef.value) return
+  const src = videoPreloader.resolveSrc(props.item.src)
   const res = await videoPool.acquire(
     props.focused ? `focus-${props.item.id}` : `sky-${props.item.id}`,
     videoRef.value,
-    props.item.src,
+    src,
     { unmuted: Boolean(props.focused) },
   )
   needsTapToPlay.value = res.needsTapToPlay
+  mutedFallback.value = res.mutedFallback
+}
+
+function handleFrontActivation() {
+  if (props.focused) {
+    emit('toggleFlip')
+  } else {
+    warmVideo()
+    emit('select', props.item)
+  }
 }
 
 onBeforeUnmount(() => {
@@ -82,6 +119,8 @@ function onPointerLeave() {
         ? 'h-[410px] w-[290px] sm:h-[480px] sm:w-[335px]'
         : 'h-[138px] w-[106px] sm:h-[188px] sm:w-[144px] md:h-[206px] md:w-[158px]'
     "
+    @pointerenter="warmVideo"
+    @touchstart.passive="warmVideo"
     @pointermove="onPointerMove"
     @pointerleave="onPointerLeave"
   >
@@ -90,12 +129,15 @@ function onPointerLeave() {
       :class="props.flipped ? 'rotate-y-180' : ''"
     >
       <!-- FRONT FACE -->
-      <button
-        type="button"
-        class="backface-hidden group relative flex h-full w-full flex-col overflow-hidden rounded-[6px] bg-[var(--surface-paper)] text-left shadow-[0_14px_34px_rgba(0,0,0,0.42)]"
+      <div
+        role="button"
+        tabindex="0"
+        class="backface-hidden group relative flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-[6px] bg-[var(--surface-paper)] text-left shadow-[0_14px_34px_rgba(0,0,0,0.42)]"
         :class="props.focused ? 'p-3 pb-4 rounded-xl shadow-[0_28px_70px_rgba(0,0,0,0.65)]' : 'p-1.5 pb-2 sm:p-2 sm:pb-2.5'"
         :aria-label="`Xem kỷ niệm: ${props.item.caption}`"
-        @click="props.focused ? emit('toggleFlip') : emit('select', props.item)"
+        @click="handleFrontActivation"
+        @keydown.enter.prevent="handleFrontActivation"
+        @keydown.space.prevent="handleFrontActivation"
       >
         <!-- Washi tape -->
         <span
@@ -115,32 +157,46 @@ function onPointerLeave() {
           >
 
           <template v-else>
-            <!-- Real captured poster frame underneath / while off-pool -->
+            <!-- Real WebP poster frame underneath while off-pool or buffering -->
             <img
-              v-if="props.thumbnailSrc && !(props.active || props.focused)"
-              :src="props.thumbnailSrc"
+              v-if="resolvedPoster"
+              :src="resolvedPoster"
               :alt="props.item.caption"
               class="h-full w-full object-cover"
+              :class="props.active || props.focused ? 'opacity-90' : 'opacity-100'"
             >
 
             <video
               v-if="props.active || props.focused"
               ref="videoRef"
-              :poster="props.thumbnailSrc"
-              class="safe-inline-video h-full w-full object-cover"
+              :poster="resolvedPoster || undefined"
+              class="safe-inline-video absolute inset-0 h-full w-full object-cover"
+              preload="auto"
               playsinline
               webkit-playsinline
               disablePictureInPicture
               loop
+              @playing="isBuffering = false"
+              @canplay="isBuffering = false"
+              @waiting="isBuffering = true"
             />
 
             <div
-              v-else-if="!props.thumbnailSrc"
+              v-else-if="!resolvedPoster"
               class="flex h-full w-full flex-col items-center justify-center gap-1 bg-[radial-gradient(circle_at_center,_#3b1c54_0%,_#180d28_100%)] text-[var(--accent-gold)]"
             >
               <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <polygon points="5 3 19 12 5 21 5 3" />
               </svg>
+            </div>
+
+            <!-- Subtle buffering spinner only while focused & waiting for network frame -->
+            <div
+              v-if="props.focused && isBuffering && !needsTapToPlay"
+              class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/25"
+              aria-hidden="true"
+            >
+              <span class="h-8 w-8 animate-spin rounded-full border-2 border-white/30 border-t-[var(--accent-gold)]" />
             </div>
 
             <!-- Subtle video indicator badge -->
@@ -156,6 +212,22 @@ function onPointerLeave() {
 
             <!-- Touch shield preventing native iOS/WebView controls hijack -->
             <div class="absolute inset-0 z-10 bg-transparent" aria-hidden="true" />
+
+            <!-- Non-blocking unmute pill when video auto-started muted due to Safari/iOS policy -->
+            <button
+              v-if="props.focused && mutedFallback && !needsTapToPlay"
+              type="button"
+              class="absolute bottom-2.5 right-2.5 z-20 inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/25 bg-black/65 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-black/80 active:scale-95"
+              aria-label="Bật tiếng cho video"
+              @click.stop="resumeVideoWithGesture"
+            >
+              <svg class="h-3.5 w-3.5 text-[var(--accent-gold)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                <line x1="23" y1="9" x2="17" y2="15" />
+                <line x1="17" y1="9" x2="23" y2="15" />
+              </svg>
+              <span>Bật tiếng</span>
+            </button>
 
             <button
               v-if="props.focused && needsTapToPlay"
@@ -188,7 +260,7 @@ function onPointerLeave() {
             {{ props.item.dateLabel }}
           </p>
         </div>
-      </button>
+      </div>
 
       <!-- BACK FACE (Handwritten Note) -->
       <button

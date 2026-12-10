@@ -15,12 +15,18 @@ function safeStem(filename) {
  * Pure manifest builder: filters supported extensions, sorts naturally (1, 2, ..., 10),
  * and generates deterministic IDs and public CDN paths.
  */
-export function buildManifestEntries({ images = [], videos = [] }) {
+export function buildManifestEntries({ images = [], videos = [], posters = [] }) {
   const validImages = [...new Set(images.filter(f => IMAGE_EXTS.has(path.extname(f).toLowerCase())))]
     .sort((a, b) => collator.compare(a, b))
 
   const validVideos = [...new Set(videos.filter(f => VIDEO_EXTS.has(path.extname(f).toLowerCase())))]
     .sort((a, b) => collator.compare(a, b))
+
+  const posterByStem = new Map()
+  for (const p of [...new Set(posters.filter(f => IMAGE_EXTS.has(path.extname(f).toLowerCase())))].sort((a, b) => collator.compare(a, b))) {
+    const stem = path.basename(p, path.extname(p)).toLowerCase()
+    if (!posterByStem.has(stem)) posterByStem.set(stem, p)
+  }
 
   const seenIds = new Set()
   const makeUniqueId = (prefix, filename) => {
@@ -41,12 +47,17 @@ export function buildManifestEntries({ images = [], videos = [] }) {
       src: `/media/images/${encodeURIComponent(filename)}`,
       filename,
     })),
-    ...validVideos.map(filename => ({
-      id: makeUniqueId('vid', filename),
-      kind: 'video',
-      src: `/media/videos/${encodeURIComponent(filename)}`,
-      filename,
-    })),
+    ...validVideos.map((filename) => {
+      const stem = path.basename(filename, path.extname(filename)).toLowerCase()
+      const posterFile = posterByStem.get(stem)
+      return {
+        id: makeUniqueId('vid', filename),
+        kind: 'video',
+        src: `/media/videos/${encodeURIComponent(filename)}`,
+        filename,
+        ...(posterFile ? { poster: `/media/posters/${encodeURIComponent(posterFile)}` } : {}),
+      }
+    }),
   ]
 }
 
@@ -78,11 +89,13 @@ export function syncMediaManifest(rootDir = path.resolve(path.dirname(fileURLToP
 
   copyNewerFiles(path.join(assetsRoot, 'images'), path.join(publicMediaRoot, 'images'))
   copyNewerFiles(path.join(assetsRoot, 'videos'), path.join(publicMediaRoot, 'videos'))
+  copyNewerFiles(path.join(assetsRoot, 'posters'), path.join(publicMediaRoot, 'posters'))
   copyNewerFiles(path.join(assetsRoot, 'audio'), path.join(publicMediaRoot, 'audio'))
 
   const entries = buildManifestEntries({
     images: listFiles(path.join(publicMediaRoot, 'images')),
     videos: listFiles(path.join(publicMediaRoot, 'videos')),
+    posters: listFiles(path.join(publicMediaRoot, 'posters')),
   })
 
   const outFile = path.join(rootDir, 'shared', 'generated', 'media-manifest.ts')

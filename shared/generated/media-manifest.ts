@@ -126,90 +126,105 @@ export const MEDIA_MANIFEST: readonly ManifestMediaEntry[] = [
     "id": "vid-1",
     "kind": "video",
     "src": "/media/videos/1.mp4",
-    "filename": "1.mp4"
+    "filename": "1.mp4",
+    "poster": "/media/posters/1.webp"
   },
   {
     "id": "vid-2",
     "kind": "video",
     "src": "/media/videos/2.mp4",
-    "filename": "2.mp4"
+    "filename": "2.mp4",
+    "poster": "/media/posters/2.webp"
   },
   {
     "id": "vid-3",
     "kind": "video",
     "src": "/media/videos/3.mp4",
-    "filename": "3.mp4"
+    "filename": "3.mp4",
+    "poster": "/media/posters/3.webp"
   },
   {
     "id": "vid-4",
     "kind": "video",
     "src": "/media/videos/4.mp4",
-    "filename": "4.mp4"
+    "filename": "4.mp4",
+    "poster": "/media/posters/4.webp"
   },
   {
     "id": "vid-5",
     "kind": "video",
     "src": "/media/videos/5.mp4",
-    "filename": "5.mp4"
+    "filename": "5.mp4",
+    "poster": "/media/posters/5.webp"
   },
   {
     "id": "vid-6",
     "kind": "video",
     "src": "/media/videos/6.mp4",
-    "filename": "6.mp4"
+    "filename": "6.mp4",
+    "poster": "/media/posters/6.webp"
   },
   {
     "id": "vid-7",
     "kind": "video",
     "src": "/media/videos/7.mp4",
-    "filename": "7.mp4"
+    "filename": "7.mp4",
+    "poster": "/media/posters/7.webp"
   },
   {
     "id": "vid-8",
     "kind": "video",
     "src": "/media/videos/8.mp4",
-    "filename": "8.mp4"
+    "filename": "8.mp4",
+    "poster": "/media/posters/8.webp"
   },
   {
     "id": "vid-9",
     "kind": "video",
     "src": "/media/videos/9.mp4",
-    "filename": "9.mp4"
+    "filename": "9.mp4",
+    "poster": "/media/posters/9.webp"
   },
   {
     "id": "vid-10",
     "kind": "video",
     "src": "/media/videos/10.mp4",
-    "filename": "10.mp4"
+    "filename": "10.mp4",
+    "poster": "/media/posters/10.webp"
   },
   {
     "id": "vid-11",
     "kind": "video",
     "src": "/media/videos/11.mp4",
-    "filename": "11.mp4"
+    "filename": "11.mp4",
+    "poster": "/media/posters/11.webp"
   },
   {
     "id": "vid-12",
     "kind": "video",
     "src": "/media/videos/12.mp4",
-    "filename": "12.mp4"
+    "filename": "12.mp4",
+    "poster": "/media/posters/12.webp"
   },
   {
     "id": "vid-13",
     "kind": "video",
     "src": "/media/videos/13.mp4",
-    "filename": "13.mp4"
+    "filename": "13.mp4",
+    "poster": "/media/posters/13.webp"
   },
   {
     "id": "vid-14",
     "kind": "video",
     "src": "/media/videos/14.mp4",
-    "filename": "14.mp4"
+    "filename": "14.mp4",
+    "poster": "/media/posters/14.webp"
   },
   {
     "id": "vid-15",
     "kind": "video",
     "src": "/media/videos/15.mp4",
-    "filename": "15.mp4"
+    "filename": "15.mp4",
+    "poster": "/media/posters/15.webp"
   }
 ] as const

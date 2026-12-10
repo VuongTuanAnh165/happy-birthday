@@ -92,6 +92,16 @@ export const AI_PERSONALIZED_MEMORIES: Record<string, Pick<MemoryItem, 'caption'
     backNote: 'Chẳng cần nói nhiều, chỉ cần thấy má em ửng hồng nhẹ là anh biết em đang vui rồi đó.',
     dateLabel: '',
   },
+  'img-19': {
+    caption: 'Ánh mắt dịu dàng ấy ✨',
+    backNote: 'Có những khoảnh khắc chẳng cần nói thành lời, chỉ cần nhìn em cười là lòng anh đã thấy bình yên rồi.',
+    dateLabel: '',
+  },
+  'img-20': {
+    caption: 'Khoảnh khắc thật xinh 🌸',
+    backNote: 'Giữ mãi nét hồn nhiên và ánh mắt lấp lánh này nhé bé yêu, vì đó là điều khiến anh thương em nhất.',
+    dateLabel: '',
+  },
   'vid-1': {
     caption: 'Khoảnh khắc lưu giữ mãi 🎞️',
     backNote: 'Mỗi lần xem lại đoạn clip này là anh lại bật cười nhớ dáng vẻ đáng yêu của em hôm đó.',

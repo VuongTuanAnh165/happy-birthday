@@ -1,4 +1,7 @@
+import { createRequire } from 'node:module'
 import { syncMediaManifest } from './scripts/sync-media-manifest.mjs'
+
+const require = createRequire(import.meta.url)
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -9,6 +12,20 @@ export default defineNuxtConfig({
 
   modules: [
     '@nuxtjs/tailwindcss',
+    (_opts, nuxt) => {
+      nuxt.hook('modules:done', () => {
+        nuxt.hook('prepare:types', ({ tsConfig }) => {
+          const plugins = tsConfig?.vueCompilerOptions?.plugins
+          if (!Array.isArray(plugins)) return
+          const resolved = require.resolve('vue-router/volar/sfc-route-blocks', {
+            paths: [`${nuxt.options.rootDir}/node_modules/nuxt/node_modules`, `${nuxt.options.rootDir}/node_modules`],
+          })
+          tsConfig.vueCompilerOptions!.plugins = plugins.map(p =>
+            p === 'vue-router/volar/sfc-route-blocks' ? resolved : p,
+          )
+        })
+      })
+    },
   ],
 
   tailwindcss: {
