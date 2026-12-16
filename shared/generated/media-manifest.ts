@@ -141,6 +141,30 @@ export const MEDIA_MANIFEST: readonly ManifestMediaEntry[] = [
     "filename": "23.webp"
   },
   {
+    "id": "img-24",
+    "kind": "image",
+    "src": "/media/images/24.webp",
+    "filename": "24.webp"
+  },
+  {
+    "id": "img-25",
+    "kind": "image",
+    "src": "/media/images/25.webp",
+    "filename": "25.webp"
+  },
+  {
+    "id": "img-26",
+    "kind": "image",
+    "src": "/media/images/26.webp",
+    "filename": "26.webp"
+  },
+  {
+    "id": "img-27",
+    "kind": "image",
+    "src": "/media/images/27.webp",
+    "filename": "27.webp"
+  },
+  {
     "id": "vid-1",
     "kind": "video",
     "src": "/media/videos/1.mp4",
